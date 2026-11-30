@@ -74,10 +74,7 @@ module top (
    geometry_top geometry (
     .clock(render_clk),
     .reset(reset),
-    .preprocess_in(preprocess_to_geometry),
     .geometry_out(geometry_to_rasterizer),
-    .frame_end_valid(frame_end_valid),
-    .frame_end_ready(frame_end_ready),
     .ctrl(geometry_ctrl),
     .identity_matrix(identity_matrix),
     .rot_matrix(rotation_matrix),
