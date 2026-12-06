@@ -129,6 +129,8 @@ module clipping_controller
 
         triangle_1_next.v0.z = normalize_to_depth(core_tri1_z_norm[0]);
 
+        triangle_1_next.v0.inv_w = core_tri1_inv_w[0];
+
         triangle_1_next.v0.color = core_tri1_color[0];
 
         triangle_1_next.v1.x = normalize_to_screen_x(core_tri1_x_norm[1]);
@@ -137,6 +139,8 @@ module clipping_controller
 
         triangle_1_next.v1.z = normalize_to_depth(core_tri1_z_norm[1]);
 
+        triangle_1_next.v1.inv_w = core_tri1_inv_w[1];
+
         triangle_1_next.v1.color = core_tri1_color[1];
 
         triangle_1_next.v2.x = normalize_to_screen_x(core_tri1_x_norm[2]);
@@ -144,6 +148,8 @@ module clipping_controller
         triangle_1_next.v2.y = normalize_to_screen_y(core_tri1_y_norm[2]);
 
         triangle_1_next.v2.z =  normalize_to_depth(core_tri1_z_norm[2]);
+
+        triangle_1_next.v2.inv_w = core_tri1_inv_w[2];
 
         triangle_1_next.v2.color = core_tri1_color[2];
     end
@@ -157,6 +163,8 @@ module clipping_controller
 
         triangle_2_next.v0.z = normalize_to_depth(core_tri2_z_norm[0]);
 
+        triangle_2_next.v0.inv_w = core_tri2_inv_w[0];
+
         triangle_2_next.v0.color = core_tri2_color[0];
 
         triangle_2_next.v1.x = normalize_to_screen_x(core_tri2_x_norm[1]);
@@ -165,6 +173,8 @@ module clipping_controller
 
         triangle_2_next.v1.z = normalize_to_depth(core_tri2_z_norm[1]);
 
+        triangle_2_next.v1.inv_w = core_tri2_inv_w[1];
+
         triangle_2_next.v1.color = core_tri2_color[1];
 
         triangle_2_next.v2.x = normalize_to_screen_x(core_tri2_x_norm[2]);
@@ -172,6 +182,8 @@ module clipping_controller
         triangle_2_next.v2.y = normalize_to_screen_y(core_tri2_y_norm[2]);
 
         triangle_2_next.v2.z = normalize_to_depth(core_tri2_z_norm[2]);
+
+        triangle_2_next.v2.inv_w = core_tri2_inv_w[2];
 
         triangle_2_next.v2.color = core_tri2_color[2];
     end
