@@ -7,7 +7,7 @@ module geometry_top
     input logic clock,
     input logic reset,
 
-    // Input vertices, including RGB222 color metadata.
+    // Input vertices, including RGB444 color metadata.
     stream_if.consumer preprocess_in,
 
     // Output payload: gpu_pkg::raster_command_t.
@@ -40,27 +40,19 @@ module geometry_top
 
     gpu_pkg::raster_command_t output_command;
 
-    // Transformed clip-space triangles, including colors.
-    stream_if #(
-        .DATA_T(geometry_triangle_t)
-    ) transform_to_clip ();
+    // Transformed clip-space triangles, including RGB444 colors.
+    stream_if #(.DATA_T(geometry_triangle_t)) transform_to_clip ();
 
     // Completed screen-space triangles ready for rasterization.
-    stream_if #(
-        .DATA_T(gpu_pkg::raster_triangle_t)
-    ) prepared_triangles ();
+    stream_if #(.DATA_T(gpu_pkg::raster_triangle_t)) prepared_triangles ();
 
     geometry_control_unit controller (
         .clock(clock),
         .reset(reset),
-
-        // New ports:
         .accept_enable(accept_enable),
         .busy(transform_busy),
-
         .objvector_in(preprocess_in),
         .triangle_out(transform_to_clip),
-
         .ctrl(ctrl),
         .identity_matrix(identity_matrix),
         .rot_matrix(rot_matrix),
@@ -68,14 +60,11 @@ module geometry_top
         .comp_matrix(comp_matrix)
     );
 
-    // Proposed controller: still needs implementation.
-    // Includes clipping, normalization, viewport conversion,
-    // depth encoding, and preservation of color and inv_w.
-    clipping_control_unit clipper (
+    // Receives clip space triangles and sends completed raster ready triangles. i hope
+    clipping_controller clipper (
         .clock(clock),
         .reset(reset),
         .busy(clipping_busy),
-
         .triangle_in (transform_to_clip),
         .triangle_out(prepared_triangles)
     );
@@ -91,9 +80,7 @@ module geometry_top
 
     // Completed triangles may leave while accepting input
     // or while finishing the frame's outstanding work.
-    assign forward_triangles =
-        !reset &&
-        ((state == STATE_ACCEPT) || (state == STATE_DRAIN));
+    assign forward_triangles = !reset && ((state == STATE_ACCEPT) || (state == STATE_DRAIN));
 
     assign prepared_triangles.ready =
         forward_triangles && geometry_out.ready;
@@ -114,11 +101,7 @@ module geometry_top
     assign geometry_out.data = output_command;
 
     assign geometry_out.valid =
-        !reset &&
-        (
-            (state == STATE_SEND_END) ||
-            (forward_triangles && prepared_triangles.valid)
-        );
+        !reset && ( (state == STATE_SEND_END) || (forward_triangles && prepared_triangles.valid) );
 
     always_ff @(posedge clock) begin
         if (reset) begin
