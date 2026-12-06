@@ -14,10 +14,10 @@ module geometry_control_unit
     // One complete transformed triangle leaves at a time.
     stream_if.producer triangle_out,
 
-    // 00 = identity
-    // 01 = rotation
-    // 10 = translation
-    // 11 = composite
+    // 00 = projection
+    // 01 = projection * rotation
+    // 10 = projection * translation
+    // 11 = projection * rotation * translation = composite
     input logic [1:0] ctrl,
 
     input transformation_matrix_t identity_matrix,
