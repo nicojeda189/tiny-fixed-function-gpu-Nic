@@ -48,8 +48,8 @@ package gpu_pkg;
     // RASTERIZER -> VGA: 
 
     // render dimensions and pixel addressing:
-    localparam int RENDER_WIDTH = 640;
-    localparam int RENDER_HEIGHT = 480;
+    localparam int RENDER_WIDTH = 320;
+    localparam int RENDER_HEIGHT = 240;
     localparam int PIXEL_COUNT = RENDER_WIDTH * RENDER_HEIGHT;
     localparam int PIXEL_X_WIDTH = (RENDER_WIDTH > 1) ? $clog2(RENDER_WIDTH) : 1;
     localparam int PIXEL_Y_WIDTH = (RENDER_HEIGHT > 1) ? $clog2(RENDER_HEIGHT) : 1;
