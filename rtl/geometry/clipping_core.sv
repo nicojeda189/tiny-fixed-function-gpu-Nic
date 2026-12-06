@@ -6,7 +6,7 @@
 //! Coordinates use signed Q16.16.
 //! Colors use packed RGB444: {red[3:0], green[3:0], blue[3:0]}.
 
-module clipping_top (
+module clipping_core (
     //! Vertex 0 clip-space X coordinate.
     input logic signed [31:0] v0_x,
 
