@@ -23,6 +23,7 @@ package gpu_pkg;
         screen_coord_t x;
         screen_coord_t y;
         depth_t z;
+        logic [31:0] inv_w;
         rgb444_t color;
     } raster_vertex_t;
 
