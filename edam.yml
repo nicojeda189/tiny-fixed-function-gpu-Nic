@@ -20,7 +20,33 @@ files:
   file_type: systemVerilogSource
 - name: rtl/common/sync_fifo.sv
   file_type: systemVerilogSource
+- name: rtl/geometry/clip_decide.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/clip_front.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/clip_int.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/clip_near.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/clip_normalize.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/clip_outcode.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/clipping_controller.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/clipping_core.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/div.sv
+  file_type: systemVerilogSource
 - name: rtl/geometry/dot_product.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/geometry_control.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/geometry_top.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/q16_inv.sv
+  file_type: systemVerilogSource
+- name: rtl/geometry/q16_mult.sv
   file_type: systemVerilogSource
 - name: rtl/rasterizer/bbox_walker.sv
   file_type: systemVerilogSource
@@ -42,3 +68,5 @@ files:
   file_type: systemVerilogSource
 - name: rtl/top.sv
   file_type: systemVerilogSource
+- name: rtl/vga/SyncGen.v
+  file_type: verilogSource
