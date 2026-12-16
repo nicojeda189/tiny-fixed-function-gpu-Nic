@@ -1,9 +1,9 @@
-module clip_normalize #(parameter int CHANNEL_BITS = 4) (
+module clip_normalize (
   input  logic signed [31:0] x,
   input  logic signed [31:0] y,
   input  logic signed [31:0] z,
   input  logic signed [31:0] w,
-  input  logic [3*CHANNEL_BITS-1:0] cin,
+  input  logic [11:0] cin,
   input logic clk,
   input logic rst,
   input logic start,
@@ -12,7 +12,7 @@ module clip_normalize #(parameter int CHANNEL_BITS = 4) (
   output logic signed [31:0] y_norm,
   output logic signed [31:0] z_norm,
   output logic [31:0] inv_w,
-  output logic [3*CHANNEL_BITS-1:0] cout,
+  output logic [11:0] cout,
   output logic busy, valid, done
 );
   

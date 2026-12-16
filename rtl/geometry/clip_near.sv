@@ -1,9 +1,9 @@
-module clip_near #(parameter int CHANNEL_BITS = 4) (
+module clip_near (
   input logic signed [31:0] v1x, v1y, v1z, v1w,
   input logic signed [31:0] v2x, v2y, v2z, v2w,
   input logic signed [31:0] v3x, v3y, v3z, v3w,
 
-  input logic [3*CHANNEL_BITS-1:0] v1cin, v2cin, v3cin,
+  input logic [11:0] v1cin, v2cin, v3cin,
   
   input logic clk,
   input logic rst,
@@ -17,8 +17,8 @@ module clip_near #(parameter int CHANNEL_BITS = 4) (
   output logic signed [31:0] tri2_v2x, tri2_v2y, tri2_v2z, tri2_v2w,
   output logic signed [31:0] tri2_v3x, tri2_v3y, tri2_v3z, tri2_v3w,
   
-  output logic [3*CHANNEL_BITS-1:0] tri1_v1cout, tri1_v2cout, tri1_v3cout, 
-  output logic [3*CHANNEL_BITS-1:0] tri2_v1cout, tri2_v2cout, tri2_v3cout,
+  output logic [11:0] tri1_v1cout, tri1_v2cout, tri1_v3cout, 
+  output logic [11:0] tri2_v1cout, tri2_v2cout, tri2_v3cout,
   
   output logic tri2_need,
   output logic busy, valid, done
@@ -38,7 +38,7 @@ module clip_near #(parameter int CHANNEL_BITS = 4) (
   logic signed [31:0] ax, ay, az, aw;
   logic signed [31:0] bx, by, bz, bw;
   logic signed [31:0] cx, cy, cz, cw;
-  logic [3*CHANNEL_BITS-1:0] acin, bcin, ccin;
+  logic [11:0] acin, bcin, ccin;
   logic na, nb, nc;
   
   always_comb begin
@@ -69,22 +69,22 @@ module clip_near #(parameter int CHANNEL_BITS = 4) (
   end
   
   logic signed [31:0] px, py, pz, pw;
-  logic [3*CHANNEL_BITS-1:0] pcin;
+  logic [11:0] pcin;
   
   logic signed [31:0] qx, qy, qz, qw;
-  logic [3*CHANNEL_BITS-1:0] qcin;
+  logic [11:0] qcin;
   
   logic busy_p, busy_q, valid_p, valid_q;
   logic done_p;
   logic done_q;
   
-  clip_int #(.CHANNEL_BITS(CHANNEL_BITS)) u_p (
+  clip_int u_p (
     .ax(ax), .ay(ay), .az(az), .aw(aw), .acin(acin),
     .ox(bx), .oy(by), .oz(bz), .ow(bw), .ocin(bcin),
     .px(px), .py(py), .pz(pz), .pw(pw), .pcout(pcin),
     .clk(clk), .rst(rst), .start(start), .busy(busy_p), .valid(valid_p), .done(done_p)
   );
-  clip_int #(.CHANNEL_BITS(CHANNEL_BITS)) u_q (
+  clip_int u_q (
     .ax(ax), .ay(ay), .az(az), .aw(aw), .acin(acin),
     .ox(cx), .oy(cy), .oz(cz), .ow(cw), .ocin(ccin),
     .px(qx), .py(qy), .pz(qz), .pw(qw), .pcout(qcin),

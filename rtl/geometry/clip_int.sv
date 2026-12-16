@@ -1,13 +1,13 @@
-module clip_int #(parameter int CHANNEL_BITS = 4) (
+module clip_int (
   input logic signed [31:0] ax, ay, az, aw,
   input logic signed [31:0] ox, oy, oz, ow,
-  input logic [3*CHANNEL_BITS-1:0] acin, ocin,
+  input logic [11:0] acin, ocin,
   input logic clk,
   input logic rst,
   input logic start,
   
   output logic signed [31:0] px, py, pz, pw,
-  output logic [3*CHANNEL_BITS-1:0] pcout,
+  output logic [11:0] pcout,
   output logic busy, valid, done
 );
   logic signed [31:0] t;
@@ -68,19 +68,18 @@ module clip_int #(parameter int CHANNEL_BITS = 4) (
   
   assign pw = aw + multw;
   
-  function automatic logic [CHANNEL_BITS-1:0] mix_channel(
-      input logic [CHANNEL_BITS-1:0] a, b,
+  function automatic logic [3:0] mix_channel(
+      input logic [3:0] a, b,
       input logic signed [31:0] fraction
   );
-    logic signed [CHANNEL_BITS:0] delta;
-    logic signed [32+CHANNEL_BITS:0] product;
+    logic signed [4:0] delta;
+    logic signed [36:0] product;
     delta = $signed({1'b0, b}) - $signed({1'b0, a});
     product = fraction * delta;
-    return a + CHANNEL_BITS'((product + 32768) >>> 16);
+    return a + 4'((product + 32768) >>> 16);
   endfunction
 
-  for (genvar ch = 0; ch < 3; ch++) begin : mix_rgb
-    assign pcout[ch*CHANNEL_BITS +: CHANNEL_BITS] = mix_channel(
-        acin[ch*CHANNEL_BITS +: CHANNEL_BITS], ocin[ch*CHANNEL_BITS +: CHANNEL_BITS], t);
-  end
+  assign pcout[11:8] = mix_channel(acin[11:8], ocin[11:8], t);
+  assign pcout[7:4] = mix_channel(acin[7:4], ocin[7:4], t);
+  assign pcout[3:0] = mix_channel(acin[3:0], ocin[3:0], t);
 endmodule
