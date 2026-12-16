@@ -17,14 +17,21 @@ module clipping_controller
     localparam int VIEW_WIDTH  = gpu_pkg::RENDER_WIDTH;
     localparam int VIEW_HEIGHT = gpu_pkg::RENDER_HEIGHT;
 
-    typedef enum logic [1:0] {
+    typedef enum logic [2:0] {
         STATE_IDLE,
-        STATE_COMPUTE,
+        STATE_CLASSIFY,
+        STATE_WAIT_CUT,
+        STATE_START_NORM,
+        STATE_WAIT_NORM,
         STATE_SEND_TRI1,
         STATE_SEND_TRI2
     } state_t;
 
     state_t state;
+    logic cut_busy, cut_valid, norm_busy, norm_valid, near_cross;
+    logic second_pending;
+    logic start_cut;
+    assign start_cut = state == STATE_CLASSIFY && core_tri1_valid && near_cross;
 
     geometry_triangle_t input_triangle;
 
@@ -62,10 +69,10 @@ module clipping_controller
     logic signed [63:0] result;
 
         begin
-            result = $signed(value);
-            result = result + $signed(GEOMETRY_ONE);
+            result = 64'($signed(value));
+            result = result + 64'($signed(GEOMETRY_ONE));
 
-            result = result * (VIEW_WIDTH - 1) * (1 << gpu_pkg::COORD_FRAC_BITS);
+            result = result * (64'(VIEW_WIDTH) - 1) * (1 << gpu_pkg::COORD_FRAC_BITS);
 
             result = result >>> 17;
 
@@ -81,10 +88,10 @@ module clipping_controller
         logic signed [63:0] result;
 
         begin
-            result = $signed(GEOMETRY_ONE);
-            result = result - $signed(value);
+            result = 64'($signed(GEOMETRY_ONE));
+            result = result - 64'($signed(value));
 
-            result = result * (VIEW_HEIGHT - 1) * (1 << gpu_pkg::COORD_FRAC_BITS);
+            result = result * (64'(VIEW_HEIGHT) - 1) * (1 << gpu_pkg::COORD_FRAC_BITS);
 
             result = result >>> 17;
 
@@ -104,7 +111,7 @@ module clipping_controller
             maximum_depth =
                 (64'sd1 << gpu_pkg::DEPTH_WIDTH) - 64'sd2;
 
-            result = $signed(value) * maximum_depth;
+            result = 64'($signed(value)) * maximum_depth;
 
             result = result >>> GEOMETRY_FRAC_BITS;
 
@@ -130,7 +137,6 @@ module clipping_controller
         triangle_1_next.v0.z = normalize_to_depth(core_tri1_z_norm[0]);
 
         triangle_1_next.v0.inv_w = core_tri1_inv_w[0];
-
         triangle_1_next.v0.color = core_tri1_color[0];
 
         triangle_1_next.v1.x = normalize_to_screen_x(core_tri1_x_norm[1]);
@@ -140,7 +146,6 @@ module clipping_controller
         triangle_1_next.v1.z = normalize_to_depth(core_tri1_z_norm[1]);
 
         triangle_1_next.v1.inv_w = core_tri1_inv_w[1];
-
         triangle_1_next.v1.color = core_tri1_color[1];
 
         triangle_1_next.v2.x = normalize_to_screen_x(core_tri1_x_norm[2]);
@@ -150,7 +155,6 @@ module clipping_controller
         triangle_1_next.v2.z =  normalize_to_depth(core_tri1_z_norm[2]);
 
         triangle_1_next.v2.inv_w = core_tri1_inv_w[2];
-
         triangle_1_next.v2.color = core_tri1_color[2];
     end
 
@@ -164,7 +168,6 @@ module clipping_controller
         triangle_2_next.v0.z = normalize_to_depth(core_tri2_z_norm[0]);
 
         triangle_2_next.v0.inv_w = core_tri2_inv_w[0];
-
         triangle_2_next.v0.color = core_tri2_color[0];
 
         triangle_2_next.v1.x = normalize_to_screen_x(core_tri2_x_norm[1]);
@@ -174,7 +177,6 @@ module clipping_controller
         triangle_2_next.v1.z = normalize_to_depth(core_tri2_z_norm[1]);
 
         triangle_2_next.v1.inv_w = core_tri2_inv_w[1];
-
         triangle_2_next.v1.color = core_tri2_color[1];
 
         triangle_2_next.v2.x = normalize_to_screen_x(core_tri2_x_norm[2]);
@@ -184,11 +186,15 @@ module clipping_controller
         triangle_2_next.v2.z = normalize_to_depth(core_tri2_z_norm[2]);
 
         triangle_2_next.v2.inv_w = core_tri2_inv_w[2];
-
         triangle_2_next.v2.color = core_tri2_color[2];
     end
 
     clipping_core u_clipping_core (
+        .clock(clock), .reset(reset), .start_cut(start_cut),
+        .start_norm(state == STATE_START_NORM),
+        .cut_busy(cut_busy), .cut_valid(cut_valid),
+        .norm_busy(norm_busy), .norm_valid(norm_valid),
+        .near_cross(near_cross), .reject(), .guard_fail(), .send(),
         .v0_x(input_triangle.vector_1.x),
         .v0_y(input_triangle.vector_1.y),
         .v0_z(input_triangle.vector_1.z),
@@ -252,6 +258,7 @@ module clipping_controller
         if (reset) begin
             state <= STATE_IDLE;
 
+            second_pending <= 1'b0;
             input_triangle <= '0;
             triangle_1_reg <= '0;
             triangle_2_reg <= '0;
@@ -262,22 +269,30 @@ module clipping_controller
                 STATE_IDLE: begin
                     if (triangle_in.valid && triangle_in.ready) begin
                         input_triangle <= triangle_in.data;
-                        state <= STATE_COMPUTE;
+                        state <= STATE_CLASSIFY;
                     end
                 end
 
-                STATE_COMPUTE: begin
-                    if (core_tri1_valid) begin
-                        triangle_1_reg <= triangle_1_next;
+                STATE_CLASSIFY: begin
+                    if (!core_tri1_valid) state <= STATE_IDLE;
+                    else if (near_cross) state <= STATE_WAIT_CUT;
+                    else state <= STATE_START_NORM;
+                end
 
-                        if (core_tri2_valid) begin
+                STATE_WAIT_CUT: begin
+                    if (!cut_busy) state <= cut_valid ? STATE_START_NORM : STATE_IDLE;
+                end
+
+                STATE_START_NORM: state <= STATE_WAIT_NORM;
+
+                STATE_WAIT_NORM: begin
+                    if (!norm_busy) begin
+                        if (norm_valid) begin
+                            triangle_1_reg <= triangle_1_next;
                             triangle_2_reg <= triangle_2_next;
-                        end
-
-                        state <= STATE_SEND_TRI1;
-                    end
-                    else begin
-                        state <= STATE_IDLE;
+                            second_pending <= core_tri2_valid;
+                            state <= STATE_SEND_TRI1;
+                        end else state <= STATE_IDLE;
                     end
                 end
 
@@ -285,7 +300,7 @@ module clipping_controller
                     if (triangle_out.valid &&
                         triangle_out.ready) begin
 
-                        if (core_tri2_valid) begin
+                        if (second_pending) begin
                             state <= STATE_SEND_TRI2;
                         end
                         else begin
