@@ -15,11 +15,24 @@ module top (
     // VGA outputs
     output logic       vga_hsync,
     output logic       vga_vsync,
-    output logic [5:0] vga_rgb       // Temporary RGB222 target
+    output logic [11:0] vga_rgb       // Correct RGB444 target
 );
 
     import geometry_pkg::*;
     import gpu_pkg::*;
+
+    function automatic transformation_matrix_t do_proj();
+        transformation_matrix_t p = '0; //0 4 by 4 matrix
+
+        p[0][0] = 32'sh0000_C000; // s over a
+        p[1][1] = 32'sh0001_0000; // s
+        p[2][2] = 32'shFFFE_FD6A; // A
+        p[2][3] = 32'shFFFE_FD6A; // B
+        p[3][2] = 32'shFFFF_0000; // copies -z_e into w
+        return p;
+    endfunction
+
+    localparam transformation_matrix_t PROJ_MATRIX = do_proj();
 
     logic render_clk;
     logic vga_clk;
@@ -76,7 +89,7 @@ module top (
     .reset(reset),
     .geometry_out(geometry_to_rasterizer),
     .ctrl(geometry_ctrl),
-    .identity_matrix(identity_matrix),
+    .identity_matrix(PROJ_MATRIX),
     .rot_matrix(rotation_matrix),
     .trans_matrix(translation_matrix),
     .comp_matrix(composite_matrix)
