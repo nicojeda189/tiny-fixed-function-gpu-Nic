@@ -93,10 +93,12 @@ scripts/             Python preprocessing overview and future LUT/mesh scripts
 tb/                  Hardware verification and Cocotb simulation suites
   common/            Testbenches for shared hardware utility modules
   helpers/           Shared testbench utilities and fixed-point model types
-    functions/       Cocotb coroutine helpers (e.g. reset)
+    functions/       Cocotb coroutine helpers (e.g. reset, handshake)
     structs/         Fixed-point dataclasses (XYZWVector, DisplayTriangle)
   geometry/          Geometry subsystem testbenches and simulation suites
   rasterizer/        Rasterizer subsystem testbenches and simulation suites
+    models/          Python reference models
+    wrappers/        Verilator pin wrappers for SV-interface DUTs
   top/               Top-level GPU wrapper and smoke tests
   vga/               VGA controller and framebuffer simulation suites
 tests/               Repository, toolchain, and metadata consistency tests

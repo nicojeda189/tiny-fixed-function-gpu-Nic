@@ -70,3 +70,5 @@ files:
   file_type: systemVerilogSource
 - name: rtl/vga/SyncGen.v
   file_type: verilogSource
+- name: rtl/vga/frame_buffer.sv
+  file_type: systemVerilogSource

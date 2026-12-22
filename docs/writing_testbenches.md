@@ -72,6 +72,29 @@ def test_foo(width: int, depth: int) -> None:
     )
 ```
 
+### Testing Modules with SystemVerilog Interfaces (`tb/<subsystem>/wrappers/`)
+
+Modules whose ports are plain `logic` signals or structs (like `button` or `frame_controller`) should set `top="<module>"` directly with no `.sv` wrapper.
+
+Verilator cannot compile a module with unbound SystemVerilog `interface` modports (`stream_if`, `memory_read_if`, `memory_write_if`) as `--top-module`. For these modules, place a thin pin-level wrapper in `tb/<subsystem>/wrappers/<module>_tb.sv` that instantiates the interfaces and wires them to the DUT:
+
+```python
+def test_bar() -> None:
+    run_simulation(
+        SimulationSuite(
+            name="bar",
+            top="bar_tb",
+            test_module="tb.rasterizer.test_bar",
+            sources=(
+                "rtl/rasterizer/bar.sv",
+                "tb/rasterizer/wrappers/bar_tb.sv",
+            ),
+        )
+    )
+```
+
+`run_simulation` automatically prepends `rtl/pkg/` and `rtl/interfaces/`, and `make format` / `make check` format `.sv` wrappers under `tb/` while keeping them out of `edam.yml`.
+
 ---
 
 ## Running Testbenches
