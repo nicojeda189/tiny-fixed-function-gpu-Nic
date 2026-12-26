@@ -22,11 +22,11 @@ package geometry_pkg;
 
     // Geometry-space triangle, before conversion to screen coordinates.
     typedef struct packed {
-        xyzw_vector_t vector_1;
-        xyzw_vector_t vector_2;
-        xyzw_vector_t vector_3;
-    } geometry_triangle_t;
-
+    xyzw_vector_t vector_1;
+    xyzw_vector_t vector_2;
+    xyzw_vector_t vector_3;
+} geometry_triangle_t;
+    
     typedef geometry_scalar_t [3:0][3:0] transformation_matrix_t;
 
     function automatic transformation_matrix_t do_proj();
