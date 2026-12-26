@@ -7,6 +7,14 @@
 //! Colors use packed RGB444: {red[3:0], green[3:0], blue[3:0]}.
 
 module clipping_core (
+    input logic clock,
+    reset,
+    start_cut,
+    start_norm,
+    output logic cut_busy,
+    cut_valid,
+    norm_busy,
+    norm_valid,
     //! Vertex 0 clip-space X coordinate.
     input logic signed [31:0] v0_x,
 
@@ -166,10 +174,7 @@ module clipping_core (
 
     logic use_near_clipper;
 
-    assign use_near_clipper =
-        near_cross &&
-        !reject &&
-        !guard_fail;
+    assign use_near_clipper = near_cross && !reject && !guard_fail;
 
     //! Clipping decision portion.
     //! clip_front internally uses clip_outcode and clip_decide.
@@ -239,11 +244,18 @@ module clipping_core (
 
     //! Near-plane clipping portion.
     //! clip_near internally uses clip_int twice.
+    /* verilator lint_off PINCONNECTEMPTY */
     clip_near u_clip_near (
-        .v1x(v0_x),
-        .v1y(v0_y),
-        .v1z(v0_z),
-        .v1w(v0_w),
+        .clk  (clock),
+        .rst  (reset),
+        .start(start_cut),
+        .busy (cut_busy),
+        .valid(cut_valid),
+        .done (),
+        .v1x  (v0_x),
+        .v1y  (v0_y),
+        .v1z  (v0_z),
+        .v1w  (v0_w),
 
         .v2x(v1_x),
         .v2y(v1_y),
@@ -299,6 +311,7 @@ module clipping_core (
 
         .tri2_need(clipped_tri2_needed)
     );
+    /* verilator lint_on PINCONNECTEMPTY */
 
     //! Source data for the first output triangle.
     logic signed [31:0] tri1_src_v0_x;
@@ -401,9 +414,20 @@ module clipping_core (
 
     assign tri2_src_v2_color = tri2_valid ? clipped_tri2_v2_color : 12'd0;
 
+    logic [5:0] vertex_busy, vertex_valid;
+    assign norm_busy  = |vertex_busy;
+    assign norm_valid = (&vertex_valid[2:0]) && (!tri2_valid || (&vertex_valid[5:3]));
+
     //! Perspective division for triangle 1.
     //! clip_normalize is instantiated once for each vertex.
+    /* verilator lint_off PINCONNECTEMPTY */
     clip_normalize u_tri1_v0_normalize (
+        .clk(clock),
+        .rst(reset),
+        .start(start_norm),
+        .busy(vertex_busy[0]),
+        .valid(vertex_valid[0]),
+        .done(),
         .x(tri1_src_v0_x),
         .y(tri1_src_v0_y),
         .z(tri1_src_v0_z),
@@ -413,11 +437,17 @@ module clipping_core (
         .x_norm(tri1_v0_x_norm),
         .y_norm(tri1_v0_y_norm),
         .z_norm(tri1_v0_z_norm),
-        .inv_w(tri1_v0_inv_w),
-        .cout(tri1_v0_color)
+        .inv_w (tri1_v0_inv_w),
+        .cout  (tri1_v0_color)
     );
 
     clip_normalize u_tri1_v1_normalize (
+        .clk(clock),
+        .rst(reset),
+        .start(start_norm),
+        .busy(vertex_busy[1]),
+        .valid(vertex_valid[1]),
+        .done(),
         .x(tri1_src_v1_x),
         .y(tri1_src_v1_y),
         .z(tri1_src_v1_z),
@@ -427,11 +457,17 @@ module clipping_core (
         .x_norm(tri1_v1_x_norm),
         .y_norm(tri1_v1_y_norm),
         .z_norm(tri1_v1_z_norm),
-        .inv_w(tri1_v1_inv_w),
-        .cout(tri1_v1_color)
+        .inv_w (tri1_v1_inv_w),
+        .cout  (tri1_v1_color)
     );
 
     clip_normalize u_tri1_v2_normalize (
+        .clk(clock),
+        .rst(reset),
+        .start(start_norm),
+        .busy(vertex_busy[2]),
+        .valid(vertex_valid[2]),
+        .done(),
         .x(tri1_src_v2_x),
         .y(tri1_src_v2_y),
         .z(tri1_src_v2_z),
@@ -441,13 +477,19 @@ module clipping_core (
         .x_norm(tri1_v2_x_norm),
         .y_norm(tri1_v2_y_norm),
         .z_norm(tri1_v2_z_norm),
-        .inv_w(tri1_v2_inv_w),
-        .cout(tri1_v2_color)
+        .inv_w (tri1_v2_inv_w),
+        .cout  (tri1_v2_color)
     );
 
     //! Perspective division for triangle 2.
     //! clip_normalize is instantiated once for each vertex.
     clip_normalize u_tri2_v0_normalize (
+        .clk(clock),
+        .rst(reset),
+        .start(start_norm && tri2_valid),
+        .busy(vertex_busy[3]),
+        .valid(vertex_valid[3]),
+        .done(),
         .x(tri2_src_v0_x),
         .y(tri2_src_v0_y),
         .z(tri2_src_v0_z),
@@ -457,11 +499,17 @@ module clipping_core (
         .x_norm(tri2_v0_x_norm),
         .y_norm(tri2_v0_y_norm),
         .z_norm(tri2_v0_z_norm),
-        .inv_w(tri2_v0_inv_w),
-        .cout(tri2_v0_color)
+        .inv_w (tri2_v0_inv_w),
+        .cout  (tri2_v0_color)
     );
 
     clip_normalize u_tri2_v1_normalize (
+        .clk(clock),
+        .rst(reset),
+        .start(start_norm && tri2_valid),
+        .busy(vertex_busy[4]),
+        .valid(vertex_valid[4]),
+        .done(),
         .x(tri2_src_v1_x),
         .y(tri2_src_v1_y),
         .z(tri2_src_v1_z),
@@ -471,11 +519,17 @@ module clipping_core (
         .x_norm(tri2_v1_x_norm),
         .y_norm(tri2_v1_y_norm),
         .z_norm(tri2_v1_z_norm),
-        .inv_w(tri2_v1_inv_w),
-        .cout(tri2_v1_color)
+        .inv_w (tri2_v1_inv_w),
+        .cout  (tri2_v1_color)
     );
 
     clip_normalize u_tri2_v2_normalize (
+        .clk(clock),
+        .rst(reset),
+        .start(start_norm && tri2_valid),
+        .busy(vertex_busy[5]),
+        .valid(vertex_valid[5]),
+        .done(),
         .x(tri2_src_v2_x),
         .y(tri2_src_v2_y),
         .z(tri2_src_v2_z),
@@ -485,9 +539,10 @@ module clipping_core (
         .x_norm(tri2_v2_x_norm),
         .y_norm(tri2_v2_y_norm),
         .z_norm(tri2_v2_z_norm),
-        .inv_w(tri2_v2_inv_w),
-        .cout(tri2_v2_color)
+        .inv_w (tri2_v2_inv_w),
+        .cout  (tri2_v2_color)
     );
+    /* verilator lint_on PINCONNECTEMPTY */
 
 endmodule
 

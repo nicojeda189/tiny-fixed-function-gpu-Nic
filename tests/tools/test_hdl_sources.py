@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from tools.hdl_sources import discover_sources
+from tools.hdl_workflow import discover_format_sources
 
 
 def write(path: Path) -> Path:
@@ -44,3 +45,11 @@ def test_rejects_missing_or_external_roots(tmp_path: Path) -> None:
         discover_sources(tmp_path / "missing", project_root=tmp_path)
     with pytest.raises(ValueError, match="outside the project"):
         discover_sources(tmp_path.parent, project_root=tmp_path)
+
+
+def test_format_sources_include_tb_wrappers(tmp_path: Path) -> None:
+    dut = write(tmp_path / "rtl" / "rasterizer" / "pixel_commit.sv")
+    wrapper = write(tmp_path / "tb" / "rasterizer" / "wrappers" / "pixel_commit_tb.sv")
+
+    sources = discover_format_sources(tmp_path)
+    assert [source.path for source in sources] == [dut, wrapper]

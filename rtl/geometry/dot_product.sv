@@ -6,14 +6,16 @@
 
 // pipelined implementation (3 cycles)
 module dot_product
-    import gpu_pkg::xyzw_vector_t;
+    import geometry_pkg::xyzw_vector_t;
 
 (
     input wire valid_in,  // need this if there's no data coming in
     input wire clock,
     input wire reset,
+    /* verilator lint_off UNUSEDSIGNAL */
     input xyzw_vector_t vector1,
     input xyzw_vector_t vector2,
+    /* verilator lint_on UNUSEDSIGNAL */
     output logic [65:0] dot,
     output logic valid_out
 );

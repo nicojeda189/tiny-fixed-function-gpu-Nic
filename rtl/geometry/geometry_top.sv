@@ -65,25 +65,22 @@ module geometry_top
         .clock(clock),
         .reset(reset),
         .busy(clipping_busy),
-        .triangle_in (transform_to_clip),
+        .triangle_in(transform_to_clip),
         .triangle_out(prepared_triangles)
     );
 
     // Stop accepting new vertices after a frame-end request.
     // Existing calculations must continue running.
-    assign accept_enable =
-        !reset && (state == STATE_ACCEPT);
+    assign accept_enable = !reset && (state == STATE_ACCEPT);
 
     // Do not accept frame end while a vertex is still offered.
-    assign frame_end_ready =
-        accept_enable && !preprocess_in.valid;
+    assign frame_end_ready = accept_enable && !preprocess_in.valid;
 
     // Completed triangles may leave while accepting input
     // or while finishing the frame's outstanding work.
     assign forward_triangles = !reset && ((state == STATE_ACCEPT) || (state == STATE_DRAIN));
 
-    assign prepared_triangles.ready =
-        forward_triangles && geometry_out.ready;
+    assign prepared_triangles.ready = forward_triangles && geometry_out.ready;
 
     // Construct the outgoing raster command.
     always_comb begin
@@ -91,10 +88,9 @@ module geometry_top
 
         if (state == STATE_SEND_END) begin
             output_command.end_frame = 1'b1;
-        end
-        else begin
+        end else begin
             output_command.end_frame = 1'b0;
-            output_command.triangle = prepared_triangles.data;
+            output_command.triangle  = prepared_triangles.data;
         end
     end
 
@@ -106,8 +102,7 @@ module geometry_top
     always_ff @(posedge clock) begin
         if (reset) begin
             state <= STATE_ACCEPT;
-        end
-        else begin
+        end else begin
             case (state)
 
                 STATE_ACCEPT: begin

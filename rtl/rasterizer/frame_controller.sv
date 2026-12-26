@@ -36,17 +36,87 @@ module frame_controller (
     input  logic frame_done_ready,  //! Ready for the frame-done signal.
 
     // Status
-    output logic busy  //! Still has work pending. Tied low for now.
+    output logic busy  //! Still has work pending.
 );
-    assign start_ready = 1'b0;
-    assign clear_start_valid = 1'b0;
-    assign clear_color = '0;
-    assign clear_done_ready = 1'b0;
-    assign clear_active = 1'b0;
-    assign draw_enable = 1'b0;
-    assign fence_ready = 1'b0;
-    assign frame_done_valid = 1'b0;
-    assign busy = 1'b0;
+    typedef enum logic [2:0] {
+        IDLE,
+        CLEAR_START,
+        CLEAR_WAIT,
+        DRAW,
+        DRAIN,
+        DONE
+    } frame_controller_state_t;
+
+    frame_controller_state_t current_state, next_state;
+    gpu_pkg::rgb444_t saved_bg_color;
+
+    // STATE & COLOR REGISTER
+
+    always_ff @(posedge clk) begin
+        if (!rst_n) begin
+            current_state  <= IDLE;
+            saved_bg_color <= '0;
+        end else begin
+            current_state <= next_state;
+
+            if (current_state == IDLE && start_valid && start_ready) begin
+                saved_bg_color <= background_color;
+            end
+        end
+    end
+
+    // OUTPUTS
+
+    assign start_ready = rst_n && (current_state == IDLE);
+    assign clear_start_valid = (current_state == CLEAR_START);
+    assign clear_color = saved_bg_color;
+    assign clear_done_ready = rst_n && (current_state == CLEAR_WAIT);
+    assign clear_active = (current_state == CLEAR_START) || (current_state == CLEAR_WAIT);
+    assign draw_enable = rst_n && (current_state == DRAW);
+    assign fence_ready = rst_n && (current_state == DRAIN);
+    assign frame_done_valid = (current_state == DONE);
+    assign busy = (current_state != IDLE);
+
+    // NEXT STATE
+
+    always_comb begin
+        next_state = current_state;
+
+        unique case (current_state)
+            IDLE: begin
+                if (start_valid && start_ready) begin
+                    next_state = CLEAR_START;
+                end
+            end
+            CLEAR_START: begin
+                if (clear_start_ready) begin
+                    next_state = CLEAR_WAIT;
+                end
+            end
+            CLEAR_WAIT: begin
+                if (clear_done_valid && clear_done_ready) begin
+                    next_state = DRAW;
+                end
+            end
+            DRAW: begin
+                if (end_frame_accepted) begin
+                    next_state = DRAIN;
+                end
+            end
+            DRAIN: begin
+                if (fence_valid && fence_ready) begin
+                    next_state = DONE;
+                end
+            end
+            DONE: begin
+                if (frame_done_ready) begin
+                    next_state = IDLE;
+                end
+            end
+            default: next_state = IDLE;
+        endcase
+    end
+
 endmodule
 
 `default_nettype wire
