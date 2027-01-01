@@ -81,22 +81,14 @@ module geometry_control_unit
     endfunction
 
 
-assign objvector_in.ready =
-    !reset &&
-    accept_enable &&
-    (state == STATE_IDLE);
+assign objvector_in.ready = !reset && accept_enable && (state == STATE_IDLE);
 // added busy to help with ready and idle to make it more precise, 
-assign busy =
-    (state != STATE_IDLE) ||
-    (counter != 2'd0);
+    assign busy = (state != STATE_IDLE) || (counter != 2'd0);
 
-    assign input_vertex_fire =
-        objvector_in.valid &&
-        objvector_in.ready;
+    assign input_vertex_fire = objvector_in.valid && objvector_in.ready;
 
 
-    assign dot_valid_in =
-        (state == STATE_LAUNCH_DOT);
+    assign dot_valid_in = (state == STATE_LAUNCH_DOT);
 
     assign dot_valid_out =
         valid_out_x &&
@@ -105,15 +97,9 @@ assign busy =
         valid_out_w;
 
 
-    assign triangle_out.valid =
-        (state == STATE_HOLD_TRIANGLE);
-
-    assign triangle_out.data =
-        transformed_triangle;
-
-    assign triangle_out_fire =
-        triangle_out.valid &&
-        triangle_out.ready;
+    assign triangle_out.valid = (state == STATE_HOLD_TRIANGLE);
+    assign triangle_out.data = transformed_triangle;
+    assign triangle_out_fire = triangle_out.valid && triangle_out.ready;
 
 
     always_comb begin
@@ -136,28 +122,32 @@ assign busy =
             x: active_matrix[0][0],
             y: active_matrix[0][1],
             z: active_matrix[0][2],
-            w: active_matrix[0][3]
+            w: active_matrix[0][3],
+            color: '0
         };
 
         matrix_row_y = '{
             x: active_matrix[1][0],
             y: active_matrix[1][1],
             z: active_matrix[1][2],
-            w: active_matrix[1][3]
+            w: active_matrix[1][3],
+            color: '0
         };
 
         matrix_row_z = '{
             x: active_matrix[2][0],
             y: active_matrix[2][1],
             z: active_matrix[2][2],
-            w: active_matrix[2][3]
+            w: active_matrix[2][3],
+            color: '0
         };
 
         matrix_row_w = '{
             x: active_matrix[3][0],
             y: active_matrix[3][1],
             z: active_matrix[3][2],
-            w: active_matrix[3][3]
+            w: active_matrix[3][3],
+            color: '0
         };
 
     end
@@ -256,18 +246,12 @@ assign busy =
                     case (counter)
 
                         2'd0: begin
-                            // Save the first transformed vertex.
-                            // q32_to_q16 still needs to be defined as the
-                            // Q32.32-to-Q16.16 truncation/conversion step.
-
-                            transformed_triangle.vector_1.x
-                                <= q32_to_q16(out_x);
-                            transformed_triangle.vector_1.y
-                                <= q32_to_q16(out_y);
-                            transformed_triangle.vector_1.z
-                                <= q32_to_q16(out_z);
-                            transformed_triangle.vector_1.w
-                                <= q32_to_q16(out_w);
+                            // Save the first transformed vertex
+                            transformed_triangle.vector_1.x <= q32_to_q16(out_x);
+                            transformed_triangle.vector_1.y <= q32_to_q16(out_y);
+                            transformed_triangle.vector_1.z <= q32_to_q16(out_z);
+                            transformed_triangle.vector_1.w <= q32_to_q16(out_w);
+                            transformed_triangle.vector_1.color <= objvector_reg.color;
 
                             counter <= 2'd1;
                             state <= STATE_IDLE;
@@ -279,14 +263,11 @@ assign busy =
                             // The first vector stays saved because only
                             // vector_2 is being changed in this branch.
 
-                            transformed_triangle.vector_2.x
-                                <= q32_to_q16(out_x);
-                            transformed_triangle.vector_2.y
-                                <= q32_to_q16(out_y);
-            transformed_triangle.vector_2.z
-                                <= q32_to_q16(out_z);
-           transformed_triangle.vector_2.w
-                                <= q32_to_q16(out_w);
+                            transformed_triangle.vector_2.x <= q32_to_q16(out_x);
+                            transformed_triangle.vector_2.y <= q32_to_q16(out_y);
+                            transformed_triangle.vector_2.z <= q32_to_q16(out_z);
+                            transformed_triangle.vector_2.w <= q32_to_q16(out_w);
+                            transformed_triangle.vector_2.color <= objvector_reg.color;
 
                             counter <= 2'd2;
                             state <= STATE_IDLE;
@@ -298,14 +279,11 @@ assign busy =
                             // After this, all three vectors are stored inside
                             // transformed_triangle and the triangle is complete.
 
-                            transformed_triangle.vector_3.x
-                                <= q32_to_q16(out_x);
-            transformed_triangle.vector_3.y
-                                <= q32_to_q16(out_y);
-            transformed_triangle.vector_3.z
-                                <= q32_to_q16(out_z);
-            transformed_triangle.vector_3.w
-                                <= q32_to_q16(out_w);
+                            transformed_triangle.vector_3.x <= q32_to_q16(out_x);
+                            transformed_triangle.vector_3.y <= q32_to_q16(out_y);
+                            transformed_triangle.vector_3.z <= q32_to_q16(out_z);
+                            transformed_triangle.vector_3.w <= q32_to_q16(out_w);
+                            transformed_triangle.vector_3.color <= objvector_reg.color;
 
                             counter <= 2'd0;
 
